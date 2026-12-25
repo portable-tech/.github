@@ -1,0 +1,48 @@
+# Reusable check: a PR description must have "## What", "## Tested", and either
+# a closing keyword with an issue ("Closes owner/repo#123", "Fixes #12") or a
+# "No issue: <reason>" line. Bot PRs (Dependabot and similar) are skipped.
+#
+# Call it from each repo with .github/workflows/pr-description.yml:
+#
+#   name: PR description
+#   on:
+#     pull_request:
+#       types: [opened, edited, synchronize, reopened]
+#   jobs:
+#     pr-description:
+#       uses: portable-tech/.github/.github/workflows/pr-description.yml@main
+#
+# Then make "pr-description / check" a required status check in branch protection.
+name: PR description
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event.pull_request.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check description
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          # Drop HTML comments so the template's own hints don't count.
+          body="$(printf '%s' "$BODY" | tr -d '\r' | perl -0pe 's/<!--.*?-->//gs')"
+          missing=()
+          grep -qE '^## What[[:space:]]*$' <<<"$body" || missing+=('a "## What" section')
+          grep -qE '^## Tested[[:space:]]*$' <<<"$body" || missing+=('a "## Tested" section')
+          if ! grep -qiE '^[[:space:]]*(close[sd]?|fix(e[sd])?|resolve[sd]?)[[:space:]]+([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)?#[0-9]+' <<<"$body" \
+             && ! grep -qiE '^[[:space:]]*No issue:[[:space:]]*[^[:space:]]' <<<"$body"; then
+            missing+=('a "Closes owner/repo#<number>" line or a "No issue: <reason>" line')
+          fi
+          if [ ${#missing[@]} -gt 0 ]; then
+            echo "::error::The PR description is missing:"
+            printf '::error::- %s\n' "${missing[@]}"
+            echo "See https://github.com/portable-tech/.github/blob/main/pull_request_template.md"
+            exit 1
+          fi
+          echo "PR description OK"

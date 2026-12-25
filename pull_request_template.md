@@ -5,10 +5,10 @@ First line below: what this changes and why, in one sentence.
 
 
 <!--
-Link the issue this PR finishes. A task from an implementation plan closes its own sub-issue:
-  Closes portable-tech/project-tracking#123
-Only mention a larger parent ticket ("Part of portable-tech/project-tracking#100"); its owner closes it after review.
-No ticket (typo, dependency bump)? Replace the line with: No issue: <reason>
+Link the issue:
+  Closes portable-tech/project-tracking#123   this PR finishes the issue (an issue with no sub-issues, or one sub-issue)
+  Part of portable-tech/project-tracking#100  this PR is one step of a larger issue; its owner reviews and closes it
+  No issue: <reason>                          typo, dependency bump
 -->
 Closes portable-tech/project-tracking#
 
